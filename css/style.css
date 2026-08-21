@@ -997,16 +997,28 @@ body.loaded .cursor-glow {
   flex-direction: column;
   justify-content: flex-end;
   padding: 28px;
-  background: linear-gradient(to top, rgba(26, 26, 46, 0.88) 0%, rgba(26, 26, 46, 0.35) 45%, transparent 70%);
+  /* Always readable — not hover-only */
+  background: linear-gradient(
+    to top,
+    rgba(26, 26, 46, 0.92) 0%,
+    rgba(26, 26, 46, 0.72) 38%,
+    rgba(26, 26, 46, 0.2) 68%,
+    transparent 100%
+  );
   color: #fff;
-  transform: translateY(12px);
-  opacity: 0.92;
-  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+  opacity: 1;
+  transform: none;
+  pointer-events: none;
 }
 
 .work-card:hover .work-card-overlay {
-  transform: translateY(0);
-  opacity: 1;
+  background: linear-gradient(
+    to top,
+    rgba(26, 26, 46, 0.96) 0%,
+    rgba(26, 26, 46, 0.78) 42%,
+    rgba(26, 26, 46, 0.28) 72%,
+    transparent 100%
+  );
 }
 
 .work-card-tag {
@@ -1014,13 +1026,13 @@ body.loaded .cursor-glow {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 1px;
-  color: var(--color-accent);
-  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  background: rgba(232, 93, 117, 0.95);
   padding: 4px 12px;
   border-radius: var(--radius-full);
   width: fit-content;
   margin-bottom: 12px;
-  backdrop-filter: blur(4px);
+  opacity: 1;
 }
 
 .work-card-overlay h3 {
@@ -1028,12 +1040,17 @@ body.loaded .cursor-glow {
   font-size: 1.3rem;
   font-weight: 600;
   margin-bottom: 6px;
+  color: #fff;
+  opacity: 1;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 }
 
 .work-card-overlay p {
   font-size: 0.85rem;
-  opacity: 0.8;
-  margin-bottom: 16px;
+  color: rgba(255, 255, 255, 0.92);
+  opacity: 1;
+  margin-bottom: 0;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.3);
 }
 
 .work-card-link {

@@ -10,7 +10,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initScrollReveal();
   initCounterAnimation();
   initWorkFilters();
-  initTestimonialSlider();
   initSmoothNav();
 });
 
@@ -26,10 +25,20 @@ function initPreloader() {
   });
 }
 
+function applyRevealDelay(el) {
+  const delay = el.getAttribute('data-delay');
+  if (delay !== null && delay !== '') {
+    el.style.setProperty('--reveal-delay', `${delay}ms`);
+  }
+}
+
 function triggerHeroAnimations() {
-  const heroReveals = document.querySelectorAll('.hero .reveal, .hero .reveal-left, .hero .reveal-right');
+  const heroReveals = document.querySelectorAll('.hero .reveal, .hero .reveal-left, .hero .reveal-right, .hero .reveal-scale');
   heroReveals.forEach((el, i) => {
-    setTimeout(() => el.classList.add('visible'), i * 120);
+    applyRevealDelay(el);
+    const delay = el.getAttribute('data-delay');
+    const ms = delay !== null && delay !== '' ? Number(delay) : i * 100;
+    setTimeout(() => el.classList.add('visible'), ms);
   });
 }
 
@@ -86,10 +95,16 @@ function initMobileNav() {
   });
 }
 
-/* --- Scroll Reveal --- */
+/* --- Scroll Reveal with stagger delays --- */
 function initScrollReveal() {
-  const reveals = document.querySelectorAll('.reveal, .reveal-left, .reveal-right');
-  const heroReveals = document.querySelectorAll('.hero .reveal');
+  const reveals = document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-scale');
+
+  reveals.forEach(applyRevealDelay);
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    reveals.forEach(el => el.classList.add('visible'));
+    return;
+  }
 
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
@@ -99,8 +114,8 @@ function initScrollReveal() {
       }
     });
   }, {
-    threshold: 0.15,
-    rootMargin: '0px 0px -40px 0px'
+    threshold: 0.12,
+    rootMargin: '0px 0px -48px 0px'
   });
 
   reveals.forEach(el => {
@@ -132,7 +147,7 @@ function initCounterAnimation() {
 }
 
 function animateCounter(el, target) {
-  const duration = 2000;
+  const duration = 1800;
   const start = performance.now();
 
   function update(now) {
@@ -150,106 +165,46 @@ function initWorkFilters() {
   const filters = document.querySelectorAll('.work-filter');
   const cards = document.querySelectorAll('.work-card');
 
-  filters.forEach(filter => {
-    filter.addEventListener('click', () => {
+  filters.forEach(btn => {
+    btn.addEventListener('click', () => {
       filters.forEach(f => f.classList.remove('active'));
-      filter.classList.add('active');
+      btn.classList.add('active');
+      const filter = btn.dataset.filter;
 
-      const category = filter.dataset.filter;
-
-      cards.forEach(card => {
-        const match = category === 'all' || card.dataset.category === category;
-        card.style.opacity = '0';
-        card.style.transform = 'scale(0.95)';
-
-        setTimeout(() => {
-          card.classList.toggle('hidden-card', !match);
-          if (match) {
-            requestAnimationFrame(() => {
-              card.style.opacity = '1';
-              card.style.transform = 'scale(1)';
-            });
-          }
-        }, 200);
+      cards.forEach((card, i) => {
+        const match = filter === 'all' || card.dataset.category === filter;
+        if (match) {
+          card.style.display = '';
+          card.classList.remove('visible');
+          applyRevealDelay(card);
+          card.style.setProperty('--reveal-delay', `${i * 70}ms`);
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => card.classList.add('visible'));
+          });
+        } else {
+          card.style.display = 'none';
+        }
       });
     });
   });
 }
 
-/* --- Testimonial Slider --- */
-function initTestimonialSlider() {
-  const track = document.getElementById('testimonialTrack');
-  const cards = track.querySelectorAll('.testimonial-card');
-  const prevBtn = document.getElementById('testimonialPrev');
-  const nextBtn = document.getElementById('testimonialNext');
-  const dotsContainer = document.getElementById('testimonialDots');
-  let current = 0;
-  let autoplay;
-
-  cards.forEach((_, i) => {
-    const dot = document.createElement('button');
-    dot.classList.add('testimonial-dot');
-    dot.setAttribute('aria-label', `Go to slide ${i + 1}`);
-    if (i === 0) dot.classList.add('active');
-    dot.addEventListener('click', () => goTo(i));
-    dotsContainer.appendChild(dot);
-  });
-
-  const dots = dotsContainer.querySelectorAll('.testimonial-dot');
-
-  function goTo(index) {
-    current = (index + cards.length) % cards.length;
-    track.style.transform = `translateX(-${current * 100}%)`;
-    dots.forEach((d, i) => d.classList.toggle('active', i === current));
-  }
-
-  prevBtn.addEventListener('click', () => goTo(current - 1));
-  nextBtn.addEventListener('click', () => goTo(current + 1));
-
-  function startAutoplay() {
-    autoplay = setInterval(() => goTo(current + 1), 5000);
-  }
-
-  function stopAutoplay() {
-    clearInterval(autoplay);
-  }
-
-  startAutoplay();
-  track.parentElement.addEventListener('mouseenter', stopAutoplay);
-  track.parentElement.addEventListener('mouseleave', startAutoplay);
-
-  let touchStartX = 0;
-  track.addEventListener('touchstart', (e) => {
-    touchStartX = e.touches[0].clientX;
-    stopAutoplay();
-  }, { passive: true });
-
-  track.addEventListener('touchend', (e) => {
-    const diff = touchStartX - e.changedTouches[0].clientX;
-    if (Math.abs(diff) > 50) {
-      goTo(diff > 0 ? current + 1 : current - 1);
-    }
-    startAutoplay();
-  }, { passive: true });
-}
-
-/* --- Active Nav Link on Scroll --- */
+/* --- Smooth Nav Active State --- */
 function initSmoothNav() {
   const sections = document.querySelectorAll('section[id]');
   const navLinks = document.querySelectorAll('.nav-link');
 
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        navLinks.forEach(link => {
-          link.classList.toggle('active', link.getAttribute('href') === `#${entry.target.id}`);
-        });
-      }
+  const onScroll = () => {
+    let current = '';
+    sections.forEach(section => {
+      const top = section.offsetTop - 100;
+      if (window.scrollY >= top) current = section.getAttribute('id');
     });
-  }, {
-    threshold: 0.3,
-    rootMargin: `-${parseInt(getComputedStyle(document.documentElement).getPropertyValue('--header-height'))}px 0px -50% 0px`
-  });
+    navLinks.forEach(link => {
+      link.classList.toggle('active', link.getAttribute('href') === `#${current}`);
+    });
+  };
 
-  sections.forEach(section => observer.observe(section));
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
 }
